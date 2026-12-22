@@ -1,4 +1,4 @@
-const CACHE_NAME = 'lch-fidelidad-v5';
+const CACHE_NAME = 'lch-fidelidad-v6';
 const APP_SHELL = [
   './',
   './index.html',
