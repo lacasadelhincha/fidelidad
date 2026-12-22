@@ -23,7 +23,7 @@ body{background-color:var(--azul-oscuro);background-image:linear-gradient(rgba(3
 .card-header img{width:130px;height:130px;border-radius:50%;border:3px solid var(--dorado);background:#fff;box-shadow:0 4px 8px rgba(0,0,0,.2);object-fit:cover}
 .card-header h2{color:var(--dorado);font-size:1.4rem;margin-top:10px;text-transform:uppercase;letter-spacing:1px;text-shadow:1px 1px 2px rgba(0,0,0,.8)}
 .card-body{padding:20px;background:var(--gris-fondo);text-align:center}.bloque-informativo{margin-bottom:18px}
-.grid-tablero{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:20px;width:100%}
+.grid-tablero{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:20px;width:100%}
 .casilla{aspect-ratio:1;background:#e2e8f0;border:2px dashed #cbd5e1;border-radius:12px;display:flex;justify-content:center;align-items:center;position:relative}
 .casilla.sellada{background:#fff;border:2px solid var(--dorado);box-shadow:0 4px 6px rgba(0,0,0,.1)}
 .casilla .numero{font-size:1.1rem;font-weight:bold;color:#94a3b8}.casilla .sello-img{display:none;width:85%;height:85%;object-fit:contain}
@@ -42,8 +42,8 @@ body{background-color:var(--azul-oscuro);background-image:linear-gradient(rgba(3
 <div class="card-container">
 <div class="card-header"><div class="saludo-dinamico" id="saludo-texto">¡Hola!</div><img src="./logo-color.png" alt="La Casa Del Hincha"><h2>CLUB LCH</h2></div>
 <div class="card-body">
-<div class="bloque-informativo"><p style="font-size:1.1rem;color:#1a202c;font-weight:700;margin-bottom:4px">¡Sella tu pasión!</p><p style="font-size:.78rem;color:#4a5568;font-weight:600">Completa los 10 consumos y reclama tu premio de la casa</p></div>
-<div class="grid-tablero"><div class="casilla" id="c1"><span class="numero" id="n1">1</span><img class="sello-img" id="img1" src="./logo-bn.png" alt="Sello 1"></div><div class="casilla" id="c2"><span class="numero" id="n2">2</span><img class="sello-img" id="img2" src="./logo-bn.png" alt="Sello 2"></div><div class="casilla" id="c3"><span class="numero" id="n3">3</span><img class="sello-img" id="img3" src="./logo-bn.png" alt="Sello 3"></div><div class="casilla" id="c4"><span class="numero" id="n4">4</span><img class="sello-img" id="img4" src="./logo-bn.png" alt="Sello 4"></div><div class="casilla" id="c5"><span class="numero" id="n5">5</span><img class="sello-img" id="img5" src="./logo-bn.png" alt="Sello 5"></div><div class="casilla" id="c6"><span class="numero" id="n6">6</span><img class="sello-img" id="img6" src="./logo-bn.png" alt="Sello 6"></div><div class="casilla" id="c7"><span class="numero" id="n7">7</span><img class="sello-img" id="img7" src="./logo-bn.png" alt="Sello 7"></div><div class="casilla" id="c8"><span class="numero" id="n8">8</span><img class="sello-img" id="img8" src="./logo-bn.png" alt="Sello 8"></div><div class="casilla" id="c9"><span class="numero" id="n9">9</span><img class="sello-img" id="img9" src="./logo-bn.png" alt="Sello 9"></div><div class="casilla" id="c10"><span class="numero" id="n10">10</span><img class="sello-img" id="img10" src="./logo-bn.png" alt="Sello 10"></div></div>
+<div class="bloque-informativo"><p style="font-size:1.1rem;color:#1a202c;font-weight:700;margin-bottom:4px">¡Sella tu pasión!</p><p style="font-size:.78rem;color:#4a5568;font-weight:600">Completa los 6 consumos y reclama tu premio de la casa</p></div>
+<div class="grid-tablero"><div class="casilla" id="c1"><span class="numero" id="n1">1</span><img class="sello-img" id="img1" src="./logo-bn.png" alt="Sello 1"></div><div class="casilla" id="c2"><span class="numero" id="n2">2</span><img class="sello-img" id="img2" src="./logo-bn.png" alt="Sello 2"></div><div class="casilla" id="c3"><span class="numero" id="n3">3</span><img class="sello-img" id="img3" src="./logo-bn.png" alt="Sello 3"></div><div class="casilla" id="c4"><span class="numero" id="n4">4</span><img class="sello-img" id="img4" src="./logo-bn.png" alt="Sello 4"></div><div class="casilla" id="c5"><span class="numero" id="n5">5</span><img class="sello-img" id="img5" src="./logo-bn.png" alt="Sello 5"></div><div class="casilla" id="c6"><span class="numero" id="n6">6</span><img class="sello-img" id="img6" src="./logo-bn.png" alt="Sello 6"></div></div>
 <div class="status-box" id="status-text">Tienes 0 / 10 Sellos</div>
 <div class="reglas-adicionales">* 1 Sello por cada $5.00 USD de consumo, 1 sello por semana.</div>
 <button class="btn-premio" id="btn-premio" type="button" onclick="reclamarPremio()">🎁 ¡Reclamar Premio Recompensa!</button>
@@ -53,7 +53,7 @@ body{background-color:var(--azul-oscuro);background-image:linear-gradient(rgba(3
 <div class="estado-offline" id="estado-offline">💾 Datos guardados en este dispositivo</div>
 </div></div>
 <script>
-const TOTAL_METAS=10;
+const TOTAL_METAS=6;
 const PIN_SECRET='8788';
 const DB_NAME='lch_fidelidad_db';
 const DB_VERSION=2;
@@ -97,9 +97,9 @@ async function modificarNombre(){const nuevo=prompt('Modificar nombre:',nombreAc
 function abrirPanelKiosko(){const panel=document.getElementById('panel-pin-interno');panel.style.display='block';document.getElementById('boton-abrir-pin').style.display='none';const input=document.getElementById('input-pin-fijo');input.value='';input.focus()}
 function cerrarPanelKiosko(){document.getElementById('panel-pin-interno').style.display='none';document.getElementById('boton-abrir-pin').style.display='block';document.getElementById('input-pin-fijo').value=''}
 function validarPIN(){const input=document.getElementById('input-pin-fijo');if(input.value.trim()!==PIN_SECRET){alert('❌ PIN incorrecto.\n\nAcceso denegado.');input.value='';input.focus();return false}return true}
-async function anadirSello(){if(!validarPIN())return;if(puntosActuales>=TOTAL_METAS){alert('🏆 La tarjeta ya tiene los 10 sellos.\n\nEl cliente puede reclamar su premio.');cerrarPanelKiosko();return}puntosActuales++;await guardarPuntos();pintarTablero();alert('✅ ¡Sello añadido correctamente!\n\nSellos actuales: '+puntosActuales+' / '+TOTAL_METAS);cerrarPanelKiosko()}
+async function anadirSello(){if(!validarPIN())return;if(puntosActuales>=TOTAL_METAS){alert('🏆 La tarjeta ya tiene los 6 sellos.\n\nEl cliente puede reclamar su premio.');cerrarPanelKiosko();return}puntosActuales++;await guardarPuntos();pintarTablero();alert('✅ ¡Sello añadido correctamente!\n\nSellos actuales: '+puntosActuales+' / '+TOTAL_METAS);cerrarPanelKiosko()}
 async function reiniciarTarjeta(){if(!validarPIN())return;if(puntosActuales===0){alert('ℹ️ La tarjeta ya tiene 0 sellos.');cerrarPanelKiosko();return}if(!confirm('⚠️ ATENCIÓN\n\n¿Seguro que deseas reiniciar esta tarjeta a 0 sellos?\n\nSellos actuales: '+puntosActuales+' / '+TOTAL_METAS))return;puntosActuales=0;await guardarPuntos();pintarTablero();alert('🔄 Tarjeta reiniciada correctamente.');cerrarPanelKiosko()}
-function reclamarPremio(){if(puntosActuales<TOTAL_METAS){alert('ℹ️ La tarjeta todavía no está completa.');return}alert('🎉 ¡Felicidades, '+nombreActual+'!\n\nHas completado los 10 sellos.\n\nEntrega el premio correspondiente y, cuando el premio haya sido entregado, usa «Reiniciar Tarjeta».')}
+function reclamarPremio(){if(puntosActuales<TOTAL_METAS){alert('ℹ️ La tarjeta todavía no está completa.');return}alert('🎉 ¡Felicidades, '+nombreActual+'!\n\nHas completado los 6 sellos.\n\nEntrega el premio correspondiente y, cuando el premio haya sido entregado, usa «Reiniciar Tarjeta».')}
 function esStandalone(){return window.matchMedia('(display-mode: standalone)').matches||window.matchMedia('(display-mode: fullscreen)').matches||window.navigator.standalone===true}
 function esIOS(){return /iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)}
 function actualizarBotonInstalacion(){const btn=document.getElementById('btn-install');if(esStandalone()){btn.style.display='none';return}btn.style.display='block';btn.textContent=deferredInstallPrompt?'📲 Instalar aplicación':(esIOS()?'📲 Cómo instalar en iPhone / iPad':'📲 Instalar aplicación')}
