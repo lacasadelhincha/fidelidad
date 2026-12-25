@@ -43,9 +43,8 @@ function doPost(e) {
     const props = PropertiesService.getScriptProperties();
     const pinGuardado = props.getProperty('KIOSK_PIN');
     if (!pinGuardado) return salida_({ok:false,error:'El PIN aún no está configurado en el servidor.'});
-    if (!comparar_(String(data.pin || ''), pinGuardado)) {
-      return salida_({ok:false,error:'PIN incorrecto.'});
-    }
+    const validacion = validarPinConBloqueo_(String(data.pin || ''), pinGuardado);
+    if (!validacion.ok) return salida_({ok:false,error:validacion.error});
     if (!/^[a-zA-Z0-9_-]{12,100}$/.test(String(data.deviceId || ''))) {
       return salida_({ok:false,error:'Identificador de tarjeta no válido.'});
     }
@@ -122,6 +121,22 @@ function enviarAviso_(props, deviceId, points) {
   } catch (_) { return 'error_envio'; }
 }
 
+function validarPinConBloqueo_(pin, guardado) {
+  const cache = CacheService.getScriptCache();
+  if (cache.get('lch_pin_bloqueado')) return {ok:false,error:'Acceso temporalmente bloqueado. Intenta más tarde.'};
+  if (!comparar_(pin, guardado)) {
+    const intentos = Number(cache.get('lch_pin_intentos') || 0) + 1;
+    cache.put('lch_pin_intentos', String(intentos), 600);
+    if (intentos >= 5) {
+      cache.put('lch_pin_bloqueado', '1', 900);
+      cache.remove('lch_pin_intentos');
+      return {ok:false,error:'Se bloquearon temporalmente los intentos de PIN por seguridad.'};
+    }
+    return {ok:false,error:'PIN incorrecto. Intentos restantes: ' + (5 - intentos)};
+  }
+  cache.remove('lch_pin_intentos');
+  return {ok:true};
+}
 function comparar_(a,b) {
   if (a.length !== b.length) return false;
   let diff = 0;
