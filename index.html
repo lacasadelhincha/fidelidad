@@ -13,6 +13,7 @@
 <link rel="icon" href="./icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="./apple-touch-icon.png">
 <title>La Casa del Hincha - Fidelidad</title>
+<script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
 <style>
 :root{--rojo-principal:#b61c1c;--azul-oscuro:#0d2347;--dorado:#dfa72b;--blanco:#fff;--gris-fondo:#f4f6f9;--verde-premio:#10b981;--naranja-reinicio:#d97706}
 *{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif}
@@ -44,10 +45,11 @@ body{background-color:var(--azul-oscuro);background-image:linear-gradient(rgba(3
 <div class="card-body">
 <div class="bloque-informativo"><p style="font-size:1.1rem;color:#1a202c;font-weight:700;margin-bottom:4px">¡Sella tu pasión!</p><p style="font-size:.78rem;color:#4a5568;font-weight:600">Completa los 6 consumos y reclama tu premio de la casa</p></div>
 <div class="grid-tablero"><div class="casilla" id="c1"><span class="numero" id="n1">1</span><img class="sello-img" id="img1" src="./logo-bn.png" alt="Sello 1"></div><div class="casilla" id="c2"><span class="numero" id="n2">2</span><img class="sello-img" id="img2" src="./logo-bn.png" alt="Sello 2"></div><div class="casilla" id="c3"><span class="numero" id="n3">3</span><img class="sello-img" id="img3" src="./logo-bn.png" alt="Sello 3"></div><div class="casilla" id="c4"><span class="numero" id="n4">4</span><img class="sello-img" id="img4" src="./logo-bn.png" alt="Sello 4"></div><div class="casilla" id="c5"><span class="numero" id="n5">5</span><img class="sello-img" id="img5" src="./logo-bn.png" alt="Sello 5"></div><div class="casilla" id="c6"><span class="numero" id="n6">6</span><img class="sello-img" id="img6" src="./logo-bn.png" alt="Sello 6"></div></div>
-<div class="status-box" id="status-text">Tienes 0 / 10 Sellos</div>
+<div class="status-box" id="status-text">Tienes 0 / 6 Sellos</div>
 <div class="reglas-adicionales">* 1 sello por cada $5.00 USD de consumo. Máximo 1 sello cada 7 días.</div>
 <button class="btn-premio" id="btn-premio" type="button" onclick="reclamarPremio()">🎁 ¡Reclamar Premio Recompensa!</button>
 <button class="btn-install" id="btn-install" type="button" onclick="instalarApp()">📲 Instalar aplicación</button>
+<button class="btn-install" id="btn-notificaciones" type="button" onclick="activarNotificaciones()">🔔 Activar notificaciones</button>
 <button class="btn-admin-fijo" id="boton-abrir-pin" type="button" onclick="abrirPanelKiosko()">⚙️ Panel de Control Interno (Uso del Kiosko)</button>
 <div class="contenedor-pin-interno" id="panel-pin-interno"><input type="password" id="input-pin-fijo" placeholder="Introduce PIN de Kiosko" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="PIN del kiosko"><div class="accion-kiosko"><button type="button" id="btn-anadir-sello" class="btn-panel-ejecutar btn-panel-ok" onclick="anadirSello()">➕ Añadir 1 Sello</button><button type="button" id="btn-reiniciar" class="btn-panel-ejecutar btn-panel-reiniciar" onclick="reiniciarTarjeta()">🔄 Reiniciar Tarjeta</button></div><button type="button" class="btn-panel-ejecutar btn-panel-cancelar" onclick="cerrarPanelKiosko()">Cancelar</button></div>
 <div class="estado-offline" id="estado-offline">💾 Datos guardados en este dispositivo</div>
@@ -55,7 +57,7 @@ body{background-color:var(--azul-oscuro);background-image:linear-gradient(rgba(3
 <script>
 const TOTAL_METAS=6;
 const INTERVALO_SELLO_MS=7*24*60*60*1000;
-const PIN_SECRET='8788';
+const API_URL='CONFIGURAR_URL_APPS_SCRIPT';
 const DB_NAME='lch_fidelidad_db';
 const DB_VERSION=2;
 const STORE='app';
@@ -95,15 +97,31 @@ async function inicializarDatos(){
   pintarTablero();
 }
 async function guardarPuntos(){await dbSet('puntos_hincha',puntosActuales);await marcarCambio()}
-async function pintarTablero(){for(let i=1;i<=TOTAL_METAS;i++){const c=document.getElementById('c'+i),n=document.getElementById('n'+i),img=document.getElementById('img'+i);if(i<=puntosActuales){c.classList.add('sellada');n.style.display='none';img.style.display='block'}else{c.classList.remove('sellada');n.style.display='block';img.style.display='none'}}const status=document.getElementById('status-text'),premio=document.getElementById('btn-premio'),add=document.getElementById('btn-anadir-sello');status.innerText='Tienes '+puntosActuales+' / '+TOTAL_METAS+' Sellos';if(puntosActuales>=TOTAL_METAS){premio.style.display='block';status.style.backgroundColor='#10b981'}else{premio.style.display='none';status.style.backgroundColor='var(--azul-oscuro)'}const restante=ultimoSelloTs+INTERVALO_SELLO_MS-Date.now();const bloqueado=restante>0;add.disabled=puntosActuales>=TOTAL_METAS||bloqueado;add.innerText=puntosActuales>=TOTAL_METAS?'🏆 Tarjeta completa':(bloqueado?'⏳ Disponible en '+formatearEspera(restante):'➕ Añadir 1 Sello')}
+function esFinDeSemanaEcuador(fecha=new Date()){const dia=new Intl.DateTimeFormat('en-US',{timeZone:'America/Guayaquil',weekday:'short'}).format(fecha);return dia==='Sat'||dia==='Sun'}
+async function llamarServidor(datos){if(!navigator.onLine)throw new Error('Se necesita conexión a Internet para registrar sellos.');if(!API_URL||API_URL==='CONFIGURAR_URL_APPS_SCRIPT')throw new Error('La conexión segura aún no está configurada.');const r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(datos),redirect:'follow'});if(!r.ok)throw new Error('No se pudo contactar el servidor.');const j=await r.json();if(!j.ok)throw new Error(j.error||'Operación rechazada.');return j}
+async function pintarTablero(){for(let i=1;i<=TOTAL_METAS;i++){const c=document.getElementById('c'+i),n=document.getElementById('n'+i),img=document.getElementById('img'+i);if(i<=puntosActuales){c.classList.add('sellada');n.style.display='none';img.style.display='block'}else{c.classList.remove('sellada');n.style.display='block';img.style.display='none'}}const status=document.getElementById('status-text'),premio=document.getElementById('btn-premio'),add=document.getElementById('btn-anadir-sello');status.innerText='Tienes '+puntosActuales+' / '+TOTAL_METAS+' Sellos';if(puntosActuales>=TOTAL_METAS){premio.style.display='block';status.style.backgroundColor='#10b981'}else{premio.style.display='none';status.style.backgroundColor='var(--azul-oscuro)'}const restante=ultimoSelloTs+INTERVALO_SELLO_MS-Date.now();const bloqueado=restante>0;const finDeSemana=esFinDeSemanaEcuador();add.disabled=puntosActuales>=TOTAL_METAS||bloqueado||!finDeSemana;add.innerText=puntosActuales>=TOTAL_METAS?'🏆 Tarjeta completa':(!finDeSemana?'🔒 Sellos solo sábados y domingos':(bloqueado?'⏳ Disponible en '+formatearEspera(restante):'➕ Añadir 1 Sello'))}
 function formatearEspera(ms){const total=Math.ceil(ms/60000);const dias=Math.floor(total/1440);const horas=Math.floor((total%1440)/60);const minutos=total%60;return (dias?dias+' d ':'')+(horas?horas+' h ':'')+(!dias&&!horas?minutos+' min':'')}
 function tiempoParaSiguienteSello(){return ultimoSelloTs+INTERVALO_SELLO_MS-Date.now()}
 async function modificarNombre(){const nuevo=prompt('Modificar nombre:',nombreActual);if(nuevo!==null&&nuevo.trim()){nombreActual=nuevo.trim();await dbSet('nombre_hincha',nombreActual);await marcarCambio();document.getElementById('saludo-texto').innerText='¡Hola '+nombreActual+'!'}}
 function abrirPanelKiosko(){const panel=document.getElementById('panel-pin-interno');panel.style.display='block';document.getElementById('boton-abrir-pin').style.display='none';const input=document.getElementById('input-pin-fijo');input.value='';input.focus()}
 function cerrarPanelKiosko(){document.getElementById('panel-pin-interno').style.display='none';document.getElementById('boton-abrir-pin').style.display='block';document.getElementById('input-pin-fijo').value=''}
-function validarPIN(){const input=document.getElementById('input-pin-fijo');if(input.value.trim()!==PIN_SECRET){alert('❌ PIN incorrecto.\n\nAcceso denegado.');input.value='';input.focus();return false}return true}
-async function anadirSello(){if(!validarPIN())return;if(puntosActuales>=TOTAL_METAS){alert('🏆 La tarjeta ya tiene los 6 sellos.\n\nEl cliente puede reclamar su premio.');cerrarPanelKiosko();return}const restante=tiempoParaSiguienteSello();if(restante>0){alert('⏳ Este cliente ya recibió un sello en los últimos 7 días.\n\nPodrá recibir el siguiente sello en '+formatearEspera(restante)+'.');cerrarPanelKiosko();return}puntosActuales++;ultimoSelloTs=Date.now();await dbSet('ultimo_sello_ts',ultimoSelloTs);await guardarPuntos();pintarTablero();alert('✅ ¡Sello añadido correctamente!\n\nSellos actuales: '+puntosActuales+' / '+TOTAL_METAS+'\n\nEl siguiente sello estará disponible dentro de 7 días.');cerrarPanelKiosko()}
-async function reiniciarTarjeta(){if(!validarPIN())return;if(puntosActuales===0){alert('ℹ️ La tarjeta ya tiene 0 sellos.');cerrarPanelKiosko();return}if(!confirm('⚠️ ATENCIÓN\n\n¿Seguro que deseas reiniciar esta tarjeta a 0 sellos?\n\nSellos actuales: '+puntosActuales+' / '+TOTAL_METAS))return;puntosActuales=0;await guardarPuntos();pintarTablero();alert('🔄 Tarjeta reiniciada correctamente.');cerrarPanelKiosko()}
+function validarPIN(){const input=document.getElementById('input-pin-fijo');return input.value.trim().length===4}
+async function anadirSello(){
+  if(!validarPIN()){alert('Introduce el PIN de 4 dígitos.');return}
+  if(!esFinDeSemanaEcuador()){alert('🔒 Los sellos solo se pueden ingresar los sábados y domingos (hora de Ecuador).');return}
+  if(puntosActuales>=TOTAL_METAS){alert('🏆 La tarjeta ya está completa.');cerrarPanelKiosko();return}
+  const pin=document.getElementById('input-pin-fijo').value.trim();
+  const boton=document.getElementById('btn-anadir-sello');boton.disabled=true;
+  try{
+    const respuesta=await llamarServidor({action:'stamp',pin,deviceId:await asegurarIdentidadDispositivo(),name:nombreActual,localPoints:puntosActuales,lastStampTs:ultimoSelloTs});
+    puntosActuales=Number(respuesta.points);ultimoSelloTs=Number(respuesta.lastStampTs)||Date.now();
+    await dbSet('puntos_hincha',puntosActuales);await dbSet('ultimo_sello_ts',ultimoSelloTs);await marcarCambio();pintarTablero();
+    alert('✅ Sello validado por el servidor.\\n\\nSellos actuales: '+puntosActuales+' / '+TOTAL_METAS);
+    cerrarPanelKiosko();
+  }catch(e){alert('No se pudo registrar el sello: '+e.message)}
+  finally{boton.disabled=false}
+}
+async function reiniciarTarjeta(){alert('Por seguridad, el reinicio de tarjetas debe realizarse desde el servicio administrativo.');return;if(puntosActuales===0){alert('ℹ️ La tarjeta ya tiene 0 sellos.');cerrarPanelKiosko();return}if(!confirm('⚠️ ATENCIÓN\n\n¿Seguro que deseas reiniciar esta tarjeta a 0 sellos?\n\nSellos actuales: '+puntosActuales+' / '+TOTAL_METAS))return;puntosActuales=0;await guardarPuntos();pintarTablero();alert('🔄 Tarjeta reiniciada correctamente.');cerrarPanelKiosko()}
 function reclamarPremio(){if(puntosActuales<TOTAL_METAS){alert('ℹ️ La tarjeta todavía no está completa.');return}alert('🎉 ¡Felicidades, '+nombreActual+'!\n\nHas completado los 6 sellos.\n\nEntrega el premio correspondiente y, cuando el premio haya sido entregado, usa «Reiniciar Tarjeta».')}
 function esStandalone(){return window.matchMedia('(display-mode: standalone)').matches||window.matchMedia('(display-mode: fullscreen)').matches||window.navigator.standalone===true}
 function esIOS(){return /iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)}
@@ -116,7 +134,10 @@ async function instalarApp(){
   if(esIOS()){alert('🍎 Para instalar La Casa del Hincha en iPhone o iPad:\n\n1. Abre esta página en Safari.\n2. Toca el botón Compartir.\n3. Selecciona «Añadir a pantalla de inicio».\n4. Pulsa «Añadir».\n\nDespués podrás abrirla desde su icono y usarla sin Internet cuando los archivos ya estén guardados.');return}
   alert('📲 Para instalarla, usa el menú del navegador y elige «Instalar aplicación» o «Añadir a pantalla de inicio».');
 }
+async function activarNotificaciones(){try{if(!window.OneSignalDeferred){alert('El servicio de notificaciones todavía se está iniciando.');return}window.OneSignalDeferred.push(async function(OneSignal){try{await OneSignal.Notifications.requestPermission();await OneSignal.User.PushSubscription.optIn();alert('Solicitud de notificaciones enviada. Si aceptas el permiso del navegador, este dispositivo podrá recibir avisos.')}catch(e){alert('No se pudo activar: '+e.message)}})}catch(e){alert(e.message)}}
 function actualizarEstado(){const el=document.getElementById('estado-offline');if(navigator.onLine){el.textContent='🌐 Con conexión • datos guardados localmente';el.className='estado-offline online'}else{el.textContent='📴 Sin Internet • la app sigue funcionando';el.className='estado-offline offline'}}
+window.OneSignalDeferred=window.OneSignalDeferred||[];
+window.OneSignalDeferred.push(async function(OneSignal){try{await OneSignal.init({appId:'eb6a4352-9683-44a8-ab0a-36a0d68db159',serviceWorkerPath:'/fidelidad/push/onesignal/OneSignalSDKWorker.js',serviceWorkerParam:{scope:'/fidelidad/push/onesignal/'}});const id=await asegurarIdentidadDispositivo();await OneSignal.login(id); }catch(e){console.warn('OneSignal no disponible:',e)}});
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js',{scope:'./'}).catch(console.error));
 window.addEventListener('online',actualizarEstado);window.addEventListener('offline',actualizarEstado);
 document.getElementById('saludo-texto').addEventListener('click',modificarNombre);
