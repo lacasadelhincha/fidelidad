@@ -121,7 +121,21 @@ async function anadirSello(){
   }catch(e){alert('No se pudo registrar el sello: '+e.message)}
   finally{boton.disabled=false}
 }
-async function reiniciarTarjeta(){alert('Por seguridad, el reinicio de tarjetas debe realizarse desde el servicio administrativo.');return;if(puntosActuales===0){alert('ℹ️ La tarjeta ya tiene 0 sellos.');cerrarPanelKiosko();return}if(!confirm('⚠️ ATENCIÓN\n\n¿Seguro que deseas reiniciar esta tarjeta a 0 sellos?\n\nSellos actuales: '+puntosActuales+' / '+TOTAL_METAS))return;puntosActuales=0;await guardarPuntos();pintarTablero();alert('🔄 Tarjeta reiniciada correctamente.');cerrarPanelKiosko()}
+async function reiniciarTarjeta(){
+  if(!validarPIN()){alert('Introduce el PIN de 4 dígitos.');return}
+  if(puntosActuales===0){alert('La tarjeta ya tiene 0 sellos.');cerrarPanelKiosko();return}
+  if(!confirm('¿Seguro que deseas reiniciar la tarjeta después de entregar el premio?'))return;
+  const pin=document.getElementById('input-pin-fijo').value.trim();
+  const boton=document.getElementById('btn-reiniciar');boton.disabled=true;
+  try{
+    const respuesta=await llamarServidor({action:'reset',pin,deviceId:await asegurarIdentidadDispositivo(),name:nombreActual});
+    puntosActuales=Number(respuesta.points)||0;ultimoSelloTs=Number(respuesta.lastStampTs)||ultimoSelloTs;
+    await dbSet('puntos_hincha',puntosActuales);await dbSet('ultimo_sello_ts',ultimoSelloTs);await marcarCambio();pintarTablero();
+    alert('Tarjeta reiniciada correctamente. El historial de fecha del último sello se conserva para respetar el intervalo de 7 días.');
+    cerrarPanelKiosko();
+  }catch(e){alert('No se pudo reiniciar: '+e.message)}
+  finally{boton.disabled=false}
+}
 function reclamarPremio(){if(puntosActuales<TOTAL_METAS){alert('ℹ️ La tarjeta todavía no está completa.');return}alert('🎉 ¡Felicidades, '+nombreActual+'!\n\nHas completado los 6 sellos.\n\nEntrega el premio correspondiente y, cuando el premio haya sido entregado, usa «Reiniciar Tarjeta».')}
 function esStandalone(){return window.matchMedia('(display-mode: standalone)').matches||window.matchMedia('(display-mode: fullscreen)').matches||window.navigator.standalone===true}
 function esIOS(){return /iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)}
