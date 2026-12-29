@@ -46,7 +46,7 @@ body{background-color:var(--azul-oscuro);background-image:linear-gradient(rgba(3
 <div class="bloque-informativo"><p style="font-size:1.1rem;color:#1a202c;font-weight:700;margin-bottom:4px">¡Sella tu pasión!</p><p style="font-size:.78rem;color:#4a5568;font-weight:600">Completa los 6 consumos y reclama tu premio de la casa</p></div>
 <div class="grid-tablero"><div class="casilla" id="c1"><span class="numero" id="n1">1</span><img class="sello-img" id="img1" src="./logo-bn.png" alt="Sello 1"></div><div class="casilla" id="c2"><span class="numero" id="n2">2</span><img class="sello-img" id="img2" src="./logo-bn.png" alt="Sello 2"></div><div class="casilla" id="c3"><span class="numero" id="n3">3</span><img class="sello-img" id="img3" src="./logo-bn.png" alt="Sello 3"></div><div class="casilla" id="c4"><span class="numero" id="n4">4</span><img class="sello-img" id="img4" src="./logo-bn.png" alt="Sello 4"></div><div class="casilla" id="c5"><span class="numero" id="n5">5</span><img class="sello-img" id="img5" src="./logo-bn.png" alt="Sello 5"></div><div class="casilla" id="c6"><span class="numero" id="n6">6</span><img class="sello-img" id="img6" src="./logo-bn.png" alt="Sello 6"></div></div>
 <div class="status-box" id="status-text">Tienes 0 / 6 Sellos</div>
-<div class="reglas-adicionales">* 1 sello por cada $5.00 USD de consumo. Máximo 1 sello cada 7 días.</div>
+<div class="reglas-adicionales">* 1 sello por cada $5.00 USD de consumo. Máximo 1 sello cada semana.</div>
 <button class="btn-premio" id="btn-premio" type="button" onclick="reclamarPremio()">🎁 ¡Reclamar Premio Recompensa!</button>
 <button class="btn-install" id="btn-install" type="button" onclick="instalarApp()">📲 Instalar aplicación</button>
 <button class="btn-install" id="btn-notificaciones" type="button" onclick="activarNotificaciones()">🔔 Activar notificaciones</button>
@@ -148,10 +148,51 @@ async function instalarApp(){
   if(esIOS()){alert('🍎 Para instalar La Casa del Hincha en iPhone o iPad:\n\n1. Abre esta página en Safari.\n2. Toca el botón Compartir.\n3. Selecciona «Añadir a pantalla de inicio».\n4. Pulsa «Añadir».\n\nDespués podrás abrirla desde su icono y usarla sin Internet cuando los archivos ya estén guardados.');return}
   alert('📲 Para instalarla, usa el menú del navegador y elige «Instalar aplicación» o «Añadir a pantalla de inicio».');
 }
-async function activarNotificaciones(){try{if(!window.OneSignalDeferred){alert('El servicio de notificaciones todavía se está iniciando.');return}window.OneSignalDeferred.push(async function(OneSignal){try{await OneSignal.Notifications.requestPermission();await OneSignal.User.PushSubscription.optIn();alert('Solicitud de notificaciones enviada. Si aceptas el permiso del navegador, este dispositivo podrá recibir avisos.')}catch(e){alert('No se pudo activar: '+e.message)}})}catch(e){alert(e.message)}}
+let oneSignalInstance=null;
+let oneSignalInitError=null;
+async function activarNotificaciones(){
+  const btn=document.getElementById('btn-notificaciones');
+  if(!oneSignalInstance){
+    alert(oneSignalInitError?'No se pudo iniciar OneSignal: '+oneSignalInitError:'Las notificaciones todavía se están preparando. Espera unos segundos y vuelve a pulsar el botón.');
+    return;
+  }
+  try{
+    if(!oneSignalInstance.Notifications.isPushSupported()){
+      alert('Este navegador o dispositivo no admite notificaciones web push. Prueba desde Brave actualizado en Android o desde un navegador compatible en un equipo de escritorio.');
+      return;
+    }
+    if(Notification.permission==='denied'){
+      alert('Las notificaciones están bloqueadas en Brave. Entra en la configuración del sitio, cambia Notificaciones a Permitir y vuelve a intentarlo.');
+      return;
+    }
+    btn.disabled=true;
+    await oneSignalInstance.Notifications.requestPermission();
+    if(oneSignalInstance.Notifications.permission){
+      await oneSignalInstance.User.PushSubscription.optIn();
+      alert('¡Notificaciones permitidas! Este dispositivo ya puede recibir avisos de La Casa del Hincha.');
+    }else{
+      alert('No se concedió el permiso de notificaciones. Revisa los permisos de este sitio en Brave y vuelve a intentarlo.');
+    }
+  }catch(e){
+    console.error('Error al activar notificaciones:',e);
+    alert('No se pudo activar las notificaciones: '+(e?.message||e));
+  }finally{
+    btn.disabled=false;
+  }
+}
 function actualizarEstado(){const el=document.getElementById('estado-offline');if(navigator.onLine){el.textContent='🌐 Con conexión • datos guardados localmente';el.className='estado-offline online'}else{el.textContent='📴 Sin Internet • la app sigue funcionando';el.className='estado-offline offline'}}
 window.OneSignalDeferred=window.OneSignalDeferred||[];
-window.OneSignalDeferred.push(async function(OneSignal){try{await OneSignal.init({appId:'eb6a4352-9683-44a8-ab0a-36a0d68db159',serviceWorkerPath:'/fidelidad/push/onesignal/OneSignalSDKWorker.js',serviceWorkerParam:{scope:'/fidelidad/push/onesignal/'}});const id=await asegurarIdentidadDispositivo();await OneSignal.login(id); }catch(e){console.warn('OneSignal no disponible:',e)}});
+window.OneSignalDeferred.push(async function(OneSignal){
+  try{
+    await OneSignal.init({appId:'eb6a4352-9683-44a8-ab0a-36a0d68db159',serviceWorkerPath:'/fidelidad/push/onesignal/OneSignalSDKWorker.js',serviceWorkerParam:{scope:'/fidelidad/push/onesignal/'}});
+    oneSignalInstance=OneSignal;
+    const id=await asegurarIdentidadDispositivo();
+    await OneSignal.login(id);
+  }catch(e){
+    oneSignalInitError=e?.message||String(e);
+    console.warn('OneSignal no disponible:',e);
+  }
+});
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js',{scope:'./'}).catch(console.error));
 window.addEventListener('online',actualizarEstado);window.addEventListener('offline',actualizarEstado);
 document.getElementById('saludo-texto').addEventListener('click',modificarNombre);
