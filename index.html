@@ -50,6 +50,7 @@ body{background-color:var(--azul-oscuro);background-image:linear-gradient(rgba(3
 <button class="btn-premio" id="btn-premio" type="button" onclick="reclamarPremio()">🎁 ¡Reclamar Premio Recompensa!</button>
 <button class="btn-install" id="btn-install" type="button" onclick="instalarApp()">📲 Instalar aplicación</button>
 <button class="btn-install" id="btn-notificaciones" type="button" onclick="activarNotificaciones()">🔔 Activar notificaciones</button>
+<button class="btn-install" id="btn-whatsapp" type="button" onclick="abrirCanalWhatsApp()">💬 Unirme al canal de WhatsApp</button>
 <button class="btn-admin-fijo" id="boton-abrir-pin" type="button" onclick="abrirPanelKiosko()">⚙️ Panel de Control Interno (Uso del Kiosko)</button>
 <div class="contenedor-pin-interno" id="panel-pin-interno"><input type="password" id="input-pin-fijo" placeholder="Introduce PIN de Kiosko" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="PIN del kiosko"><div class="accion-kiosko"><button type="button" id="btn-anadir-sello" class="btn-panel-ejecutar btn-panel-ok" onclick="anadirSello()">➕ Añadir 1 Sello</button><button type="button" id="btn-reiniciar" class="btn-panel-ejecutar btn-panel-reiniciar" onclick="reiniciarTarjeta()">🔄 Reiniciar Tarjeta</button></div><button type="button" class="btn-panel-ejecutar btn-panel-cancelar" onclick="cerrarPanelKiosko()">Cancelar</button></div>
 <div class="estado-offline" id="estado-offline">💾 Datos guardados en este dispositivo</div>
@@ -180,8 +181,33 @@ async function activarNotificaciones(){
     btn.disabled=false;
   }
 }
+function abrirCanalWhatsApp(){window.open('https://whatsapp.com/channel/0029VbDJhMD8fewrMcwkeL3j','_blank','noopener,noreferrer')}
 function actualizarEstado(){const el=document.getElementById('estado-offline');if(navigator.onLine){el.textContent='🌐 Con conexión • datos guardados localmente';el.className='estado-offline online'}else{el.textContent='📴 Sin Internet • la app sigue funcionando';el.className='estado-offline offline'}}
 window.OneSignalDeferred=window.OneSignalDeferred||[];
+let oneSignalSdkLoaded=false;
+const oneSignalScript=document.querySelector('script[src*="OneSignalSDK.page.js"]');
+if(oneSignalScript){
+  oneSignalScript.addEventListener('load',()=>{oneSignalSdkLoaded=true;console.info('OneSignal SDK descargado correctamente.')},{once:true});
+  oneSignalScript.addEventListener('error',()=>{oneSignalInitError='No se pudo descargar el SDK de OneSignal. Revisa Brave Shields, bloqueadores y conexión.';console.error(oneSignalInitError)},{once:true});
+}
+setTimeout(()=>{
+  if(!oneSignalInstance&&!oneSignalInitError){
+    oneSignalInitError=oneSignalSdkLoaded?'OneSignal descargó, pero no terminó su inicialización.':'Brave no terminó de cargar el SDK de OneSignal; puede estar bloqueado por Shields o por un bloqueador.';
+    console.warn(oneSignalInitError);
+  }
+},12000);
+window.OneSignalDeferred.push(async function(OneSignal){
+  try{
+    await OneSignal.init({appId:'eb6a4352-9683-44a8-ab0a-36a0d68db159',serviceWorkerPath:'/fidelidad/push/onesignal/OneSignalSDKWorker.js',serviceWorkerParam:{scope:'/fidelidad/push/onesignal/'}});
+    oneSignalInstance=OneSignal;
+    const id=await asegurarIdentidadDispositivo();
+    await OneSignal.login(id);
+    console.info('OneSignal inicializado y usuario identificado.');
+  }catch(e){
+    oneSignalInitError=e?.message||String(e);
+    console.warn('OneSignal no disponible:',e);
+  }
+});
 window.OneSignalDeferred.push(async function(OneSignal){
   try{
     await OneSignal.init({appId:'eb6a4352-9683-44a8-ab0a-36a0d68db159',serviceWorkerPath:'/fidelidad/push/onesignal/OneSignalSDKWorker.js',serviceWorkerParam:{scope:'/fidelidad/push/onesignal/'}});
