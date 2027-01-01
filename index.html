@@ -208,17 +208,6 @@ window.OneSignalDeferred.push(async function(OneSignal){
     console.warn('OneSignal no disponible:',e);
   }
 });
-window.OneSignalDeferred.push(async function(OneSignal){
-  try{
-    await OneSignal.init({appId:'eb6a4352-9683-44a8-ab0a-36a0d68db159',serviceWorkerPath:'/fidelidad/push/onesignal/OneSignalSDKWorker.js',serviceWorkerParam:{scope:'/fidelidad/push/onesignal/'}});
-    oneSignalInstance=OneSignal;
-    const id=await asegurarIdentidadDispositivo();
-    await OneSignal.login(id);
-  }catch(e){
-    oneSignalInitError=e?.message||String(e);
-    console.warn('OneSignal no disponible:',e);
-  }
-});
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js',{scope:'./'}).catch(console.error));
 window.addEventListener('online',actualizarEstado);window.addEventListener('offline',actualizarEstado);
 document.getElementById('saludo-texto').addEventListener('click',modificarNombre);
